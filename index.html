@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#20B494" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PartnerLedger" />
+  <title>PartnerLedger — Shopify Accountability</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --primary: #20B494; --primary-soft: #E8F8F4; --bg: #F6F8FA; --card: #FFFFFF;
+      --text: #0F172A; --text-sec: #64748B; --badge: #EF4444; --icon: #475569;
+      --border: #E5E7EB; --purple: #6366F1; --amber: #D97706;
+    }
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    .hidden { display: none !important; }
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: 0 8px 24px rgba(15,23,42,0.05); }
+    .brand-logo { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; flex-shrink: 0; overflow: hidden; }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 244px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 40; transition: transform .2s ease; }
+    .sb-head { height: 72px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+    .sb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sb-title { font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-sub { font-size: 11px; color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+    .nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; }
+    .nav-btn:hover { background: #F1F5F9; }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .nav-left { display: flex; align-items: center; gap: 11px; }
+    .nav-btn svg { width: 18px; height: 18px; stroke: var(--icon); flex-shrink: 0; }
+    .nav-btn.active svg { stroke: var(--primary); }
+    .red-pill { background: var(--badge); color: #fff; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 999px; display: inline-grid; place-items: center; padding: 0 6px; }
+    .main { flex: 1; margin-left: 244px; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { height: 72px; background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 30; }
+    .page-title { margin: 0; font-size: 18px; font-weight: 700; }
+    .page-sub { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+    .top-actions { display: flex; align-items: center; gap: 14px; }
+    .bell-btn { position: relative; background: transparent; border: 0; cursor: pointer; padding: 6px; color: var(--icon); }
+    .bell-dot { position: absolute; top: 0; right: 0; background: var(--badge); color: #fff; font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; border-radius: 999px; display: grid; place-items: center; }
+    .user-chip { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+    .avatar-lg { width: 58px; height: 58px; border-radius: 14px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 24px; }
+    .content { padding: 26px 28px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .kpi-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-sec); text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin: 10px 0 6px; }
+    .kpi-sub { font-size: 12px; color: var(--text-sec); }
+    .kpi-highlight { border: 1.5px solid var(--primary); }
+    .live-pill { background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .bar-item { margin-top: 14px; }
+    .bar-track { height: 9px; background: #EEF2F6; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .3s ease; }
+    .btn { border: 0; border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger-soft { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; }
+    .btn-ok { background: #16A34A; color: #fff; padding: 7px 12px; font-size: 12px; }
+    .btn-no { background: #DC2626; color: #fff; padding: 7px 12px; font-size: 12px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; color: var(--text); margin-top: 6px; }
+    input:disabled { background: #F8FAFC; color: var(--text-sec); }
+    label { font-size: 12px; font-weight: 600; color: var(--text-sec); display: block; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .pill-gray { background: #F1F5F9; color: #475569; }
+    .pill-purple { background: #EEF2FF; color: #4F46E5; }
+    .pill-green, .Approved, .Paid, .Fulfilled { background: #ECFDF5; color: #059669; }
+    .pill-amber, .Pending, .PendingCOD { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
+    .pill-red, .Rejected, .Refunded { background: #FEF2F2; color: #DC2626; }
+    .filter-pill { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--card); color: var(--text-sec); cursor: pointer; }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .prod-card { cursor: pointer; transition: border-color .15s, transform .15s; }
+    .prod-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .kv { display: flex; justify-content: space-between; font-size: 13px; margin-top: 7px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-sec); text-transform: uppercase; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    td { padding: 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+    .swatch-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .swatch-box { border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px; text-align: center; }
+    .swatch-box input[type="color"] { width: 34px; height: 24px; border: 0; padding: 0; margin: 0 auto 8px; cursor: pointer; background: transparent; }
+    .swatch-name { font-size: 11px; font-weight: 600; }
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; margin: 0; }
+    .slider { position: absolute; inset: 0; background: #CBD5E1; border-radius: 999px; cursor: pointer; transition: .2s; }
+    .slider:before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
+    .modal-box { width: 100%; max-width: 460px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #0F172A; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; z-index: 90; }
+    .err { color: #DC2626; font-size: 12px; margin-top: 10px; }
+    .mob-menu-btn { display: none; background: transparent; border: 0; cursor: pointer; padding: 6px; color: var(--text); }
+    @media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .swatch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 820px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main { margin-left: 0; } .mob-menu-btn { display: inline-flex; } .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; } .topbar { padding: 0 16px; } .content { padding: 18px 16px; } }
+  </style>
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="row" style="margin-bottom:14px">
+        <div class="brand-logo">$</div>
+        <div>
+          <div class="sb-title app-title" style="font-size:17px">PartnerLedger</div>
+          <div class="sb-sub app-sub">Shopify Accountability</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-sec);margin:0 0 18px">Sign in with your partner username and password.</p>
+      <form id="loginForm">
+        <label>Username <input id="loginUser" type="text" required autocomplete="username" placeholder="alwin or partner2" /></label>
+        <label style="margin-top:12px">Password <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" /></label>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px;padding:11px" type="submit">Sign In</button>
+      </form>
+      <div id="authErr" class="err"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-head">
+        <div class="sb-brand">
+          <div class="brand-logo">$</div>
+          <div style="min-width:0">
+            <div class="sb-title app-title">PartnerLedger</div>
+            <div class="sb-sub app-sub">Shopify Accountability</div>
+          </div>
+        </div>
+        <button class="mob-menu-btn" onclick="toggleSidebar()">✕</button>
+      </div>
+      <nav class="sb-nav" id="navBar">
+        <button class="nav-btn active" data-tab="dashboard" onclick="openTab('dashboard')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</span></button>
+        <button class="nav-btn" data-tab="spends" onclick="openTab('spends')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Spend & Approvals</span></button>
+        <button class="nav-btn" data-tab="products" onclick="openTab('products')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v9"/></svg>Products</span></button>
+        <button class="nav-btn" data-tab="orders" onclick="openTab('orders')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 016 0"/></svg>Orders</span></button>
+        <button class="nav-btn" data-tab="audit" onclick="openTab('audit')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Audit & Reports</span></button>
+        <button class="nav-btn" data-tab="notifications" onclick="openTab('notifications')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Notifications</span><span id="navUnread" class="red-pill hidden">0</span></button>
+        <button class="nav-btn" data-tab="settings" onclick="openTab('settings')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>Settings</span></button>
+        <button class="nav-btn" data-tab="profile" onclick="openTab('profile')"><span class="nav-left"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0116 0"/></svg>Profile</span></button>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="row">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <div id="pageSub" class="page-sub">Real-time profit & partner spend accountability</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="bell-btn" onclick="openTab('notifications')">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            <span id="topUnread" class="bell-dot hidden">0</span>
+          </button>
+          <div class="user-chip" onclick="openTab('profile')">
+            <div id="topAvatar" class="avatar">A</div>
+            <div><div id="topName" style="font-size:13px;font-weight:700;line-height:1.2">Partner</div><div id="topRole" style="font-size:11px;color:var(--text-sec)">Owner / Admin</div></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="tab-dashboard">
+          <div class="grid-3">
+            <div class="card"><div class="kpi-label">Gross Revenue</div><div id="dRevenue" class="kpi-val">₹0</div><div id="dOrderCount" class="kpi-sub">From 0 active orders</div></div>
+            <div class="card"><div class="kpi-label">Total Product Cost (COGS)</div><div id="dCogs" class="kpi-val">₹0</div><div class="kpi-sub">Calculated from unit sourcing costs</div></div>
+            <div class="card"><div class="kpi-label">Order Profit</div><div id="dOrderProfit" class="kpi-val" style="color:var(--primary)">₹0</div><div class="kpi-sub">Revenue minus Product COGS</div></div>
+            <div class="card"><div class="kpi-label">Approved Spends</div><div id="dSpends" class="kpi-val" style="color:var(--amber)">-₹0</div><div class="kpi-sub">Only approved expenses deducted</div></div>
+            <div class="card kpi-highlight"><div class="between"><span class="kpi-label" style="color:var(--primary)">Net Profit</span><span class="live-pill">Live</span></div><div id="dNetProfit" class="kpi-val" style="color:var(--primary)">₹0</div><div class="kpi-sub">Order Profit − Approved Spends</div></div>
+            <div class="card" style="cursor:pointer" onclick="openTab('spends')"><div class="between"><span class="kpi-label">Pending Approvals</span><span id="pendingDot" style="width:9px;height:9px;border-radius:50%;background:var(--badge)"></span></div><div id="dPending" class="kpi-val">0</div><div class="kpi-sub" style="color:var(--primary);font-weight:600">Click to review partner requests →</div></div>
+          </div>
+          <div class="grid-2" style="margin-top:18px">
+            <div class="card">
+              <div class="between"><strong style="font-size:15px">Profitability Breakdown</strong><button class="btn btn-primary" onclick="openModal('spendModal')">+ Add Spend</button></div>
+              <div class="bar-item"><div class="between"><span style="font-size:13px">Gross Revenue</span><strong id="bRev">₹0</strong></div><div class="bar-track"><div id="barRev" class="bar-fill" style="width:100%;background:#334155"></div></div></div>
+              <div class="bar-item"><div class="between"><span style="font-size:13px">Product COGS</span><strong id="bCogs">₹0</strong></div><div class="bar-track"><div id="barCogs" class="bar-fill" style="width:0%;background:var(--purple)"></div></div></div>
+              <div class="bar-item"><div class="between"><span style="font-size:13px">Approved Spends</span><strong id="bSpends">₹0</strong></div><div class="bar-track"><div id="barSpends" class="bar-fill" style="width:0%;background:var(--amber)"></div></div></div>
+              <div class="bar-item"><div class="between"><span style="font-size:13px;color:var(--primary);font-weight:600">Net Profit</span><strong id="bProfit" style="color:var(--primary)">₹0</strong></div><div class="bar-track"><div id="barProfit" class="bar-fill" style="width:0%;background:var(--primary)"></div></div></div>
+            </div>
+            <div class="card">
+              <div class="between" style="margin-bottom:12px"><strong style="font-size:15px">Pending Partner Approvals</strong><button class="btn btn-outline" style="padding:5px 10px;font-size:12px" onclick="openTab('spends')">View All</button></div>
+              <div id="dashPendingList"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-spends" class="hidden">
+          <div class="between" style="margin-bottom:16px">
+            <div class="row" id="spendFilters">
+              <button class="filter-pill active" onclick="setSpendFilter('All')">All (<span id="fAll">0</span>)</button>
+              <button class="filter-pill" onclick="setSpendFilter('Pending')">Pending (<span id="fPend">0</span>)</button>
+              <button class="filter-pill" onclick="setSpendFilter('Approved')">Approved (<span id="fApp">0</span>)</button>
+              <button class="filter-pill" onclick="setSpendFilter('Rejected')">Rejected (<span id="fRej">0</span>)</button>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('spendModal')">+ Add Spend</button>
+          </div>
+          <div id="spendCardsList" style="display:flex;flex-direction:column;gap:12px"></div>
+        </section>
+
+        <section id="tab-products" class="hidden">
+          <div class="between" style="margin-bottom:16px">
+            <span style="font-size:13px;color:var(--text-sec)">Click any product card to edit <strong>Sourcing Cost (₹)</strong>.</span>
+            <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+          </div>
+          <div id="productCardsGrid" class="grid-4"></div>
+        </section>
+
+        <section id="tab-orders" class="hidden">
+          <div class="between" style="margin-bottom:16px">
+            <div class="row" style="flex:1;max-width:460px">
+              <input id="orderSearch" type="text" placeholder="Search order #, customer, product..." style="margin:0;flex:1" oninput="renderOrders()" />
+              <select id="orderFilter" style="margin:0;width:140px" onchange="renderOrders()"><option value="All">All</option><option value="Paid">Paid</option><option value="Pending COD">Pending COD</option><option value="Refunded">Refunded</option></select>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" onclick="pullFromSheet()">↻ Sync Sheet</button>
+              <button class="btn btn-outline" onclick="openOrderModal()">+ Add Order</button>
+            </div>
+          </div>
+          <div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Product & Qty</th><th>Payment</th><th>Order Total</th><th>COGS</th><th>Order Profit</th></tr></thead><tbody id="ordersBody"></tbody></table></div></div>
+        </section>
+
+        <section id="tab-audit" class="hidden">
+          <div class="grid-2" style="margin-bottom:16px">
+            <div class="card">
+              <div class="between"><div><strong style="font-size:15px">Daily Auto-Audit Scheduler</strong><div class="page-sub">Scheduled IST time for CSV export.</div></div><label class="switch"><input type="checkbox" id="auditToggle" checked /><span class="slider"></span></label></div>
+              <div class="row" style="margin-top:14px"><div style="width:140px"><label>Time (IST)<input type="time" id="aAuditTime" value="09:00" /></label></div><button class="btn btn-primary" style="flex:1;justify-content:center;margin-top:18px" onclick="downloadAuditCsv()">Download Daily CSV Now</button></div>
+            </div>
+            <div class="card">
+              <strong style="font-size:15px">Export & Share</strong>
+              <div class="row" style="margin-top:14px">
+                <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="downloadAuditCsv()">Download CSV</button>
+                <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="window.print()">Print / PDF</button>
+                <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="shareAuditWhatsApp()">Share Report</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="padding:0">
+            <div class="between" style="padding:18px 20px;border-bottom:1px solid var(--border)"><strong>Audit Log</strong><span id="auditCountBadge" class="pill pill-gray">0 entries</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="tab-notifications" class="hidden">
+          <div class="between" style="margin-bottom:14px"><span id="notifSummary" style="font-size:13px;color:var(--text-sec)">Showing 0 notifications</span><button class="btn btn-outline" onclick="markAllRead()">Mark All as Read</button></div>
+          <div id="notifList" style="display:flex;flex-direction:column;gap:10px"></div>
+        </section>
+
+        <section id="tab-settings" class="hidden">
+          <div class="card" style="margin-bottom:16px">
+            <div class="between">
+              <div>
+                <strong style="font-size:15px">Install App / Get EXE Link</strong>
+                <div id="pwaStatusText" class="page-sub">Install as a standalone app (PWA) or open your GitHub Releases/Actions Windows .exe link.</div>
+              </div>
+              <div class="row">
+                <button class="btn btn-primary" onclick="installPwaOrGuide()">Install App</button>
+                <button class="btn btn-outline" onclick="openExeLink()">Get EXE Link</button>
+                <button class="btn btn-outline" onclick="downloadDataBackup()">Backup JSON</button>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <label>GitHub Releases / Actions EXE URL (optional)
+                <input id="sExeUrl" type="url" placeholder="https://github.com/yourname/partnerledger/actions" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="between"><div><strong style="font-size:15px">Branding, Logo & Theme</strong><div class="page-sub">Edit brand name, subtitle, logo, and theme colors.</div></div><div class="row"><button class="btn btn-outline" onclick="resetTheme()">Reset</button><button class="btn btn-primary" onclick="saveSettings()">Save</button></div></div>
+            <div class="grid-3" style="margin-top:14px">
+              <label>App Name <input id="bAppName" type="text" value="PartnerLedger" /></label>
+              <label>Subtitle <input id="bAppSub" type="text" value="Shopify Accountability" /></label>
+              <label>Logo Image <input id="bLogoFile" type="file" accept="image/*" onchange="handleLogoUpload(event)" /></label>
+            </div>
+            <div class="swatch-grid">
+              <div class="swatch-box"><input type="color" id="cPrimary" value="#20B494" /><div class="swatch-name">Primary</div></div>
+              <div class="swatch-box"><input type="color" id="cBg" value="#F6F8FA" /><div class="swatch-name">Background</div></div>
+              <div class="swatch-box"><input type="color" id="cCard" value="#FFFFFF" /><div class="swatch-name">Card</div></div>
+              <div class="swatch-box"><input type="color" id="cText" value="#0F172A" /><div class="swatch-name">Text</div></div>
+              <div class="swatch-box"><input type="color" id="cTextSec" value="#64748B" /><div class="swatch-name">Secondary</div></div>
+              <div class="swatch-box"><input type="color" id="cBadge" value="#EF4444" /><div class="swatch-name">Badge</div></div>
+              <div class="swatch-box"><input type="color" id="cIcon" value="#475569" /><div class="swatch-name">Icons</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <strong style="font-size:15px">Google Sheet Sync (Add Later)</strong>
+            <div class="row" style="margin-top:12px">
+              <input id="sSheetUrl" type="text" placeholder="Google Apps Script Web App URL" style="flex:1;margin:0" />
+              <button class="btn btn-primary" onclick="pullFromSheet()">Pull From Sheet</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-profile" class="hidden">
+          <div style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+            <div class="card between"><div class="row" style="gap:16px"><div id="profAvatar" class="avatar-lg">A</div><div><div id="profNameHeading" style="font-size:18px;font-weight:700">Partner</div><div id="profMeta" style="font-size:13px;color:var(--text-sec)">user</div></div></div><button class="btn btn-danger-soft" onclick="signOut()">Log Out</button></div>
+            <div class="card">
+              <strong style="font-size:15px;display:block;margin-bottom:12px">Profile Details</strong>
+              <div class="grid-2">
+                <label>Display Name <input id="profDisplayName" type="text" /></label>
+                <label>Role Label <input id="profRole" type="text" /></label>
+              </div>
+              <button class="btn btn-primary" style="margin-top:14px" onclick="saveProfile()">Save Profile</button>
+            </div>
+            <div class="card">
+              <strong style="font-size:15px;display:block;margin-bottom:12px">Change Password (Current Account)</strong>
+              <label>Current Password <input id="curPass" type="password" placeholder="Enter current password" /></label>
+              <div class="grid-2" style="margin-top:10px">
+                <label>New Password <input id="newPass" type="password" placeholder="Min 4 chars" /></label>
+                <label>Confirm Password <input id="confPass" type="password" placeholder="Repeat new password" /></label>
+              </div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px" onclick="changePassword()">Update Password</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="spendModal" class="modal hidden"><div class="card modal-box"><h3 style="margin:0 0 12px">Add Spend Request</h3><form id="spendForm"><label>Title <input id="spTitle" required placeholder="Meta Ads" /></label><label style="margin-top:10px">Category <input id="spCategory" required value="Ads" /></label><label style="margin-top:10px">Amount (₹) <input id="spAmount" type="number" min="1" required /></label><label style="margin-top:10px">Note <textarea id="spNote" rows="3" required></textarea></label><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-outline" onclick="closeModal('spendModal')">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form></div></div>
+  <div id="productModal" class="modal hidden"><div class="card modal-box"><h3 id="prodModalTitle" style="margin:0 0 12px">Product</h3><form id="productForm"><input type="hidden" id="prEditId" /><label>Name <input id="prTitle" required /></label><div class="grid-2" style="margin-top:10px"><label>SKU <input id="prSku" /></label><label>Stock <input id="prStock" type="number" min="0" value="50" required /></label></div><div class="grid-2" style="margin-top:10px"><label>Price (₹) <input id="prPrice" type="number" min="0" value="599" required /></label><label>Sourcing Cost (₹) <input id="prCost" type="number" min="0" value="230" required /></label></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-outline" onclick="closeModal('productModal')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form></div></div>
+  <div id="orderModal" class="modal hidden"><div class="card modal-box"><h3 style="margin:0 0 12px">Add Order</h3><form id="orderForm"><div class="grid-2"><label>Order # <input id="orNum" required placeholder="#1001" /></label><label>Customer <input id="orCust" required /></label></div><label style="margin-top:10px">Product <select id="orProd" required></select></label><div class="grid-2" style="margin-top:10px"><label>Qty <input id="orQty" type="number" min="1" value="1" required /></label><label>Total (₹) <input id="orTotal" type="number" min="0" value="1200" required /></label></div><label style="margin-top:10px">Payment <select id="orStatus"><option value="Paid">Paid</option><option value="Pending COD">Pending COD</option><option value="Refunded">Refunded</option></select></label><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-outline" onclick="closeModal('orderModal')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const DB_KEY = 'pl_dual_pwa_v2';
+    let currentUserId = null, spendFilter = 'All', deferredInstall = null;
+    const tabMeta = {
+      dashboard: ['Dashboard', 'Real-time profit & partner spend accountability'],
+      spends: ['Spend & Approvals', 'Dual-partner expense review'],
+      products: ['Products & Sourcing Cost', 'Click card to edit unit sourcing cost'],
+      orders: ['Orders & Bundle Profit', 'Automatic COGS and profit calculation'],
+      audit: ['Audit & Reports', 'CSV/PDF export & immutable log'],
+      notifications: ['Notifications', 'Approval alerts & updates'],
+      settings: ['Settings', 'Install App / EXE link, branding, logo & Sheet sync'],
+      profile: ['Profile', 'Account details & password']
+    };
+
+    let db = JSON.parse(localStorage.getItem(DB_KEY) || 'null') || {
+      users: {
+        u1: { id: 'u1', username: 'alwin', password: 'partner123', name: 'Alwin', role: 'Owner / Admin' },
+        u2: { id: 'u2', username: 'partner2', password: 'verife123', name: 'Partner 2', role: 'Partner' }
+      },
+      brand: { name: 'PartnerLedger', sub: 'Shopify Accountability', logo: '', primary: '#20B494', bg: '#F6F8FA', card: '#FFFFFF', text: '#0F172A', textSec: '#64748B', badge: '#EF4444', icon: '#475569' },
+      sheetUrl: '',
+      exeUrl: '',
+      products: [{ id: 'p1', title: 'Mesh Nebulizer', sku: 'VRF-NEB', price: 1200, sourcing_cost: 230, stock: 40 }],
+      orders: [], spends: [], notifications: [], audits: []
+    };
+
+    const saveDb = () => localStorage.setItem(DB_KEY, JSON.stringify(db));
+    const curUser = () => db.users[currentUserId] || null;
+    const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const toast = (m) => { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 3000); };
+    const openModal = (id) => document.getElementById(id).classList.remove('hidden');
+    const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+    const toggleSidebar = () => document.getElementById('sidebar').classList.toggle('open');
+    function logAudit(action, details) { const u = curUser(); db.audits.unshift({ at: new Date().toLocaleString(), user: u ? u.username : 'system', action, details }); saveDb(); }
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    async function installPwaOrGuide() {
+      if (isStandalone()) return toast('Already running in standalone app mode.');
+      if (deferredInstall) {
+        deferredInstall.prompt();
+        const choice = await deferredInstall.userChoice;
+        deferredInstall = null;
+        if (choice?.outcome === 'accepted') toast('PartnerLedger installed.');
+        return;
+      }
+      toast('Use Chrome/Edge → Install app, or Safari → Share → Add to Home Screen.');
+    }
+
+    function openExeLink() {
+      const url = (document.getElementById('sExeUrl').value || db.exeUrl || '').trim();
+      if (!url) return toast('Paste your GitHub Releases / Actions EXE URL above and click Save.');
+      db.exeUrl = url;
+      saveDb();
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function downloadDataBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `partnerledger-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function applyBrand() {
+      const b = db.brand, r = document.documentElement.style;
+      r.setProperty('--primary', b.primary); r.setProperty('--bg', b.bg); r.setProperty('--card', b.card);
+      r.setProperty('--text', b.text); r.setProperty('--text-sec', b.textSec); r.setProperty('--badge', b.badge); r.setProperty('--icon', b.icon);
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', b.primary);
+      document.querySelectorAll('.app-title').forEach(el => el.textContent = b.name);
+      document.querySelectorAll('.app-sub').forEach(el => el.textContent = b.sub);
+      document.querySelectorAll('.brand-logo').forEach(el => {
+        if (b.logo) { el.innerHTML = `<img src="${b.logo}" alt="Logo" />`; el.style.background = 'transparent'; }
+        else { el.textContent = (b.name || 'P').charAt(0).toUpperCase(); el.style.background = 'var(--primary)'; }
+      });
+      document.getElementById('bAppName').value = b.name; document.getElementById('bAppSub').value = b.sub;
+      document.getElementById('cPrimary').value = b.primary; document.getElementById('cBg').value = b.bg; document.getElementById('cCard').value = b.card;
+      document.getElementById('cText').value = b.text; document.getElementById('cTextSec').value = b.textSec; document.getElementById('cBadge').value = b.badge; document.getElementById('cIcon').value = b.icon;
+      document.getElementById('sSheetUrl').value = db.sheetUrl || '';
+      document.getElementById('sExeUrl').value = db.exeUrl || '';
+    }
+
+    function openTab(tab) {
+      document.querySelectorAll('main section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('#navBar .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('pageTitle').textContent = tabMeta[tab][0];
+      document.getElementById('pageSub').textContent = tabMeta[tab][1];
+      document.getElementById('sidebar').classList.remove('open');
+    }
+
+    function renderAll() {
+      const u = curUser(); if (!u) return;
+      const active = db.orders.filter(o => o.payment_status !== 'Refunded');
+      const rev = active.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+      const cogs = active.reduce((s, o) => s + Number(o.total_cost || 0), 0);
+      const orderProfit = rev - cogs;
+      const appSpends = db.spends.filter(x => x.status === 'Approved').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const net = orderProfit - appSpends;
+      const pending = db.spends.filter(x => x.status === 'Pending');
+      document.getElementById('dRevenue').textContent = fmtINR(rev); document.getElementById('dOrderCount').textContent = `From ${active.length} active orders`;
+      document.getElementById('dCogs').textContent = fmtINR(cogs); document.getElementById('dOrderProfit').textContent = fmtINR(orderProfit);
+      document.getElementById('dSpends').textContent = '-' + fmtINR(appSpends); document.getElementById('dNetProfit').textContent = fmtINR(net);
+      document.getElementById('dPending').textContent = pending.length;
+      const base = Math.max(rev, 1);
+      document.getElementById('bRev').textContent = fmtINR(rev); document.getElementById('bCogs').textContent = fmtINR(cogs); document.getElementById('bSpends').textContent = fmtINR(appSpends); document.getElementById('bProfit').textContent = fmtINR(net);
+      document.getElementById('barCogs').style.width = Math.min(100, (cogs / base) * 100) + '%';
+      document.getElementById('barSpends').style.width = Math.min(100, (appSpends / base) * 100) + '%';
+      document.getElementById('barProfit').style.width = Math.max(0, Math.min(100, (net / base) * 100)) + '%';
+
+      document.getElementById('dashPendingList').innerHTML = pending.slice(0, 3).map(sp => `<div class="card" style="padding:12px;margin-bottom:8px"><div class="between"><div><strong>${fmtINR(sp.amount)}</strong> • ${sp.category}<div style="font-size:12px;color:var(--text-sec)">${sp.note}</div></div><div class="row">${sp.created_by !== u.username ? `<button class="btn btn-ok" onclick="reviewSpend('${sp.id}','Approved')">Approve</button><button class="btn btn-no" onclick="reviewSpend('${sp.id}','Rejected')">Reject</button>` : `<span class="pill pill-gray">Awaiting Partner</span>`}</div></div></div>`).join('') || '<p style="font-size:13px;color:var(--text-sec)">No pending approvals.</p>';
+
+      document.getElementById('fAll').textContent = db.spends.length;
+      document.getElementById('fPend').textContent = pending.length;
+      document.getElementById('fApp').textContent = db.spends.filter(x => x.status === 'Approved').length;
+      document.getElementById('fRej').textContent = db.spends.filter(x => x.status === 'Rejected').length;
+      const spList = spendFilter === 'All' ? db.spends : db.spends.filter(x => x.status === spendFilter);
+      document.getElementById('spendCardsList').innerHTML = spList.map(sp => `<div class="card between"><div><div class="row"><strong>${fmtINR(sp.amount)}</strong><span class="pill pill-gray">${sp.category}</span><span class="pill ${sp.status}">${sp.status}</span></div><div style="font-size:13px;margin-top:6px">${sp.note}</div></div><div>${sp.status === 'Pending' && sp.created_by !== u.username ? `<button class="btn btn-ok" onclick="reviewSpend('${sp.id}','Approved')">Approve</button> <button class="btn btn-no" onclick="reviewSpend('${sp.id}','Rejected')">Reject</button>` : sp.status === 'Pending' ? `<span class="pill pill-gray">Waiting for Partner</span>` : ''}</div></div>`).join('') || '<div class="card">No spends yet.</div>';
+
+      document.getElementById('productCardsGrid').innerHTML = db.products.map(pr => {
+        const margin = pr.price - pr.sourcing_cost, pct = pr.price > 0 ? Math.round((margin / pr.price) * 100) : 0;
+        return `<div class="card prod-card" onclick="openEditProduct('${pr.id}')"><div class="between"><span class="pill pill-gray">${pr.sku || 'SKU'}</span><span style="font-size:12px;color:var(--primary);font-weight:600">${pr.stock} stock</span></div><div style="font-weight:700;margin-top:10px">${pr.title}</div><div class="kv"><span>Price</span><strong>${fmtINR(pr.price)}</strong></div><div class="kv"><span>Cost</span><strong style="color:var(--purple)">${fmtINR(pr.sourcing_cost)}</strong></div><div class="kv"><span>Margin</span><strong style="color:var(--primary)">${fmtINR(margin)} (${pct}%)</strong></div></div>`;
+      }).join('');
+
+      renderOrders();
+      document.getElementById('auditCountBadge').textContent = `${db.audits.length} entries`;
+      document.getElementById('auditBody').innerHTML = db.audits.map(a => `<tr><td>${a.at}</td><td>${a.user}</td><td><span class="pill pill-gray">${a.action}</span></td><td>${a.details}</td></tr>`).join('') || '<tr><td colspan="4">No logs yet.</td></tr>';
+
+      const unread = db.notifications.filter(n => !n.read).length;
+      ['navUnread', 'topUnread'].forEach(id => { const el = document.getElementById(id); el.textContent = unread; el.classList.toggle('hidden', unread === 0); });
+      document.getElementById('notifSummary').textContent = `Showing ${db.notifications.length} notifications`;
+      document.getElementById('notifList').innerHTML = db.notifications.map(n => `<div class="card between"><div><strong>${n.title}</strong><div style="font-size:13px;color:var(--text-sec)">${n.message}</div></div>${!n.read ? `<button class="btn btn-outline" onclick="markRead('${n.id}')">Mark Read</button>` : ''}</div>`).join('') || '<div class="card">No notifications.</div>';
+
+      document.getElementById('topName').textContent = u.name; document.getElementById('topRole').textContent = u.role;
+      document.getElementById('topAvatar').textContent = u.name.charAt(0).toUpperCase();
+      document.getElementById('profAvatar').textContent = u.name.charAt(0).toUpperCase();
+      document.getElementById('profNameHeading').textContent = u.name; document.getElementById('profMeta').textContent = `${u.username} • ${u.role}`;
+      document.getElementById('profDisplayName').value = u.name; document.getElementById('profRole').value = u.role;
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById('orderSearch').value || '').toLowerCase(), f = document.getElementById('orderFilter').value;
+      const list = db.orders.filter(o => (!q || `${o.order_number} ${o.customer_name} ${o.product_title}`.toLowerCase().includes(q)) && (f === 'All' || o.payment_status === f));
+      document.getElementById('ordersBody').innerHTML = list.map(o => `<tr><td><strong>${o.order_number}</strong></td><td>${o.customer_name}</td><td>${o.product_title} <span class="pill pill-purple">${o.quantity}x</span></td><td><span class="pill ${o.payment_status.replace(/\s+/g,'')}">${o.payment_status}</span></td><td><strong>${fmtINR(o.total_amount)}</strong></td><td style="color:var(--purple)">${fmtINR(o.total_cost)}</td><td style="color:var(--primary);font-weight:700">${fmtINR(o.profit)}</td></tr>`).join('') || '<tr><td colspan="7">No orders yet.</td></tr>';
+    }
+
+    function setSpendFilter(f) { spendFilter = f; document.querySelectorAll('#spendFilters .filter-pill').forEach(b => b.classList.toggle('active', b.textContent.startsWith(f))); renderAll(); }
+    function openProductModal() { document.getElementById('prodModalTitle').textContent = 'Add Product'; document.getElementById('prEditId').value = ''; document.getElementById('productForm').reset(); openModal('productModal'); }
+    function openEditProduct(id) { const p = db.products.find(x => x.id === id); if (!p) return; document.getElementById('prodModalTitle').textContent = 'Edit Sourcing Cost'; document.getElementById('prEditId').value = p.id; document.getElementById('prTitle').value = p.title; document.getElementById('prSku').value = p.sku; document.getElementById('prPrice').value = p.price; document.getElementById('prCost').value = p.sourcing_cost; document.getElementById('prStock').value = p.stock; openModal('productModal'); }
+    function openOrderModal() { document.getElementById('orProd').innerHTML = db.products.map(p => `<option value="${p.id}">${p.title} (Cost: ${fmtINR(p.sourcing_cost)})</option>`).join(''); openModal('orderModal'); }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const uname = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value;
+      const found = Object.values(db.users).find(u => u.username.toLowerCase() === uname && u.password === pass);
+      if (!found) { document.getElementById('authErr').textContent = 'Invalid username or password.'; return; }
+      document.getElementById('authErr').textContent = '';
+      currentUserId = found.id;
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      logAudit('LOGIN', `${found.username} signed in`);
+      applyBrand(); renderAll();
+    });
+    function signOut() { currentUserId = null; document.getElementById('loginPassword').value = ''; document.getElementById('appView').classList.add('hidden'); document.getElementById('authView').classList.remove('hidden'); }
+
+    document.getElementById('spendForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = curUser();
+      const sp = { id: 'sp-' + Date.now(), title: document.getElementById('spTitle').value.trim(), category: document.getElementById('spCategory').value.trim(), amount: Number(document.getElementById('spAmount').value), note: document.getElementById('spNote').value.trim(), created_by: u.username, status: 'Pending' };
+      db.spends.unshift(sp);
+      db.notifications.unshift({ id: 'n-' + Date.now(), title: 'Spend Approval', message: `${u.name} added ${fmtINR(sp.amount)} (${sp.category}) — ${sp.note}`, read: false });
+      logAudit('SPEND_CREATED', `${fmtINR(sp.amount)} ${sp.category}`);
+      saveDb(); renderAll(); closeModal('spendModal'); e.target.reset(); toast('Submitted for approval.');
+    });
+    function reviewSpend(id, status) { const sp = db.spends.find(x => x.id === id); if (!sp) return; sp.status = status; logAudit('SPEND_' + status.toUpperCase(), `${fmtINR(sp.amount)}`); saveDb(); renderAll(); }
+
+    document.getElementById('productForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('prEditId').value;
+      const item = { id: editId || 'p-' + Date.now(), title: document.getElementById('prTitle').value.trim(), sku: document.getElementById('prSku').value.trim(), price: Number(document.getElementById('prPrice').value), sourcing_cost: Number(document.getElementById('prCost').value), stock: Number(document.getElementById('prStock').value) };
+      if (editId) db.products = db.products.map(x => x.id === editId ? item : x); else db.products.push(item);
+      logAudit('PRODUCT_SAVED', `${item.title} Cost ${fmtINR(item.sourcing_cost)}`);
+      saveDb(); renderAll(); closeModal('productModal'); toast('Product saved.');
+    });
+
+    document.getElementById('orderForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p = db.products.find(x => x.id === document.getElementById('orProd').value);
+      const qty = Number(document.getElementById('orQty').value), total = Number(document.getElementById('orTotal').value), status = document.getElementById('orStatus').value;
+      const cost = status === 'Refunded' ? 0 : Number(p?.sourcing_cost || 0) * qty;
+      db.orders.unshift({ id: 'o-' + Date.now(), order_number: document.getElementById('orNum').value.trim(), customer_name: document.getElementById('orCust').value.trim(), product_title: p?.title || 'Product', quantity: qty, total_amount: total, total_cost: cost, profit: status === 'Refunded' ? 0 : total - cost, payment_status: status });
+      logAudit('ORDER_ADDED', `#${document.getElementById('orNum').value.trim()}`);
+      saveDb(); renderAll(); closeModal('orderModal'); e.target.reset(); toast('Order saved.');
+    });
+
+    function markRead(id) { const n = db.notifications.find(x => x.id === id); if (n) n.read = true; saveDb(); renderAll(); }
+    function markAllRead() { db.notifications.forEach(n => n.read = true); saveDb(); renderAll(); }
+    function handleLogoUpload(e) { const f = e.target.files?.[0]; if (!f || f.size > 512*1024) return toast('Pick image < 512KB'); const r = new FileReader(); r.onload = () => { db.brand.logo = String(r.result || ''); saveDb(); applyBrand(); }; r.readAsDataURL(f); }
+    function saveSettings() {
+      db.brand = { ...db.brand, name: document.getElementById('bAppName').value.trim() || 'PartnerLedger', sub: document.getElementById('bAppSub').value.trim() || '', primary: document.getElementById('cPrimary').value, bg: document.getElementById('cBg').value, card: document.getElementById('cCard').value, text: document.getElementById('cText').value, textSec: document.getElementById('cTextSec').value, badge: document.getElementById('cBadge').value, icon: document.getElementById('cIcon').value };
+      db.sheetUrl = document.getElementById('sSheetUrl').value.trim();
+      db.exeUrl = document.getElementById('sExeUrl').value.trim();
+      logAudit('SETTINGS_SAVED', db.brand.name); saveDb(); applyBrand(); toast('Settings saved.');
+    }
+    function resetTheme() { db.brand = { name: 'PartnerLedger', sub: 'Shopify Accountability', logo: '', primary: '#20B494', bg: '#F6F8FA', card: '#FFFFFF', text: '#0F172A', textSec: '#64748B', badge: '#EF4444', icon: '#475569' }; saveDb(); applyBrand(); toast('Reset done.'); }
+    function saveProfile() { const u = curUser(); if (!u) return; u.name = document.getElementById('profDisplayName').value.trim() || u.username; u.role = document.getElementById('profRole').value.trim() || u.role; saveDb(); renderAll(); toast('Profile saved.'); }
+    function changePassword() {
+      const u = curUser(); if (!u) return;
+      const cur = document.getElementById('curPass').value, p1 = document.getElementById('newPass').value, p2 = document.getElementById('confPass').value;
+      if (cur !== u.password) return toast('Current password is wrong.');
+      if (p1.length < 4 || p1 !== p2) return toast('Check new password & match.');
+      u.password = p1;
+      logAudit('PASSWORD_CHANGED', `${u.username} updated password`);
+      saveDb();
+      document.getElementById('curPass').value = document.getElementById('newPass').value = document.getElementById('confPass').value = '';
+      toast('Password updated! Use the new password next login.');
+    }
+    async function pullFromSheet() { const url = (document.getElementById('sSheetUrl').value || db.sheetUrl || '').trim(); if (!url) return toast('Add Apps Script URL first.'); db.sheetUrl = url; try { const data = await (await fetch(url)).json(); if (Array.isArray(data.orders)) db.orders = data.orders; if (Array.isArray(data.spends)) db.spends = data.spends; if (Array.isArray(data.products)) db.products = data.products; saveDb(); renderAll(); toast('Synced from Sheet.'); } catch { toast('Sheet sync failed.'); } }
+    function downloadAuditCsv() { const rows = [['Time','User','Action','Details'], ...db.audits.map(a => [a.at, a.user, a.action, a.details])]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'partnerledger-audit.csv'; a.click(); }
+    function shareAuditWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(`PartnerLedger: Rev ${document.getElementById('dRevenue').textContent} | Net ${document.getElementById('dNetProfit').textContent}`)}`, '_blank', 'noopener,noreferrer'); }
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    applyBrand();
+  </script>
+</body>
+</html>
